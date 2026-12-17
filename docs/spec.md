@@ -30,6 +30,17 @@
 - **競合調査（2026-12-17週の1週間で実施）**: 各社のカレンダー連携を確認する。公開情報・デスク調査はAI、実機確認は本人が行い、結果を本章に追記する。
 - **判断ルール**: 主要3社（Google Health Coach、Oura、WHOOP）のうち2社以上が「カレンダーの空き時間に具体的な行動と時刻を提案」を実装済みなら、ネイティブ開発に進まずポジションを再検討する（候補: 根拠の検証可能性・端末内処理・医療機器に当たらない言い回し）。1社以下なら予定どおり段階Aへ進む。
 
+### デスク調査結果（2026-12-17時点、公開情報のみ。実機確認は未実施）
+
+| 社 | カレンダー連携 | 予定の隙間への具体的な行動・時刻の提案 |
+|---|---|---|
+| Google Health Coach | 公式発表の範囲では未確認（共有する文脈としてフィットネス・睡眠、栄養、周期、位置・天気、医療記録を列挙） | 確認できず。週間目標に対する日次の提案や先回りのナッジはあるが、カレンダーの空き時間への配置ではない |
+| Oura | あり（Gen3以降・有効な会員・段階的ロールアウト。スマホのカレンダーを過去90日〜未来28日読み込み、予定の負荷が体に与える影響をOura Advisorで見る） | 確認できず。Oura Advisorの個別プラン（2026-11-03から段階的、英語のみ）は行動・頻度・理由を示し手動でYes/No記録するが、カレンダーの空き時間に時刻を割り当てる機能ではない |
+| WHOOP | 公式サポートなし（2026-01のコミュニティ回答で「現時点でカレンダー連携はなく、要望として製品チームへ共有」と説明） | 確認できず。2026-05のProactive Check-Insは睡眠優先や旅行時のトレーニング調整を先回りで提案するが、カレンダー連携の発表はない |
+
+- **判断ルールへの当てはめ（デスク調査時点）**: 「カレンダーの空き時間に具体的な行動と時刻を提案」を確認できたのは主要3社で0社。判断ルール（2社以上で再検討、1社以下で予定どおりAへ）では**予定どおり段階Aへ進む**。ただしOuraはカレンダー読み込みと個別プランを持ち最も近いため、実機確認では「予定の合間への時刻つき提案」の有無を重点的に見る。
+- **参考（主要3社以外）**: Lifestack（ウェアラブルの睡眠・回復データとカレンダーからタスクを時間割に自動配置すると主張。ベンダー発信の情報）やBevel（トレーニング予定のカレンダー同期）など、近い位置の製品が存在する。差別化の監視対象にする。
+
 ## 3. 最初の対象ユーザー（仮説）
 
 予定が細切れで、ウェアラブルを持つ20〜40代の働く人。ただしウェアラブル所持は参加条件にしない。
@@ -153,4 +164,7 @@ Aで落ちたら機能を足さず、提案の中身を修正して2週間のA�
 - [Health Connect ポリシーFAQ](https://support.google.com/googleplay/android-developer/answer/12991134) / [健康アプリの公開](https://developer.android.com/health-and-fitness/health-connect/publish)
 - [HealthKit 背景更新](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery%28for:frequency:withcompletion:%29.md) / [睡眠データ更新の遅れ（フォーラム）](https://developer.apple.com/forums/thread/763329)
 - [Google Health Coach の開始（TechCrunch）](https://techcrunch.com/2026/05/07/googles-9-99-per-month-ai-health-coach-launches-may-19/) / [各社比較（第三者サイト、Ouraの価格）](https://smartbodytouch.com/ai-health-coach-wearables-compared/)
+- [Google Health Coach is becoming globally available（Google公式ブログ）](https://blog.google/products-and-platforms/products/google-health/google-health-coach)
+- [Oura Member Care: Calendar Integration（2026-12-15更新）](https://support.ouraring.com/hc/en-us/articles/58355404483219-Calendar-Integration) / [Oura Advisor（2026-12-09更新）](https://support.ouraring.com/hc/en-us/articles/39512345699219-Oura-Advisor)
+- [WHOOP Community: Calendar Integration（2026-01-05）](https://www.community.whoop.com/t/calendar-integration/13062) / [WHOOP Press Center: On-Demand Clinician Access and New AI Features](https://www.whoop.com/us/en/press-center/whoop-expands-health-platform-with-on-demand-clinician-access-and-new-ai-features)
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
