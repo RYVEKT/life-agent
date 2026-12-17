@@ -1,0 +1,26 @@
+# 依存関係
+node_modules/
+
+# ビルド生成物・キャッシュ
+demo/index.html
+coverage/
+*.tsbuildinfo
+
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+
+# ログ
+*.log
+npm-debug.log*
+
+# OS・エディタ個人設定
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.claude/settings.local.json

@@ -1,0 +1,22 @@
+{
+  "name": "life-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "「今どう動けばいいか」を1つ、理由つきで示す判断エンジンとデモ",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "sim": "node src/sim/run.ts",
+    "build:demo": "node scripts/build-demo.mjs",
+    "demo": "node scripts/build-demo.mjs && node scripts/serve-demo.mjs",
+    "check": "npm run typecheck && npm test && npm run build:demo && npm run sim"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.0",
+    "typescript": "^7.0.2"
+  }
+}

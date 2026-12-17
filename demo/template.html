@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今どう動く？ | life-agent デモ</title>
+<style>
+:root{--bg:#eef1ee;--panel:#fff;--ink:#17231d;--sub:#5b6a62;--line:#d9e0db;--accent:#1c6b4a;--on:#fff;--soft:#e2efe7}
+@media(prefers-color-scheme:dark){:root{--bg:#111714;--panel:#1a221e;--ink:#e8efea;--sub:#9dada4;--line:#2e3a33;--accent:#7fd0a8;--on:#0d1a13;--soft:#22332a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+h2{font-size:14px;margin:0 0 10px;color:var(--sub);font-weight:600}
+section,aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.app{display:grid;gap:16px;min-width:0}
+.clock{color:var(--sub);font-variant-numeric:tabular-nums}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.3;margin:4px 0 2px;text-wrap:balance}
+.until{font-size:18px;margin:0 0 16px;font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0}
+#why li{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+#why b{color:var(--accent);font-size:14px;line-height:1.8}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+button{font:inherit;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rows li{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.rows time{color:var(--sub);font-variant-numeric:tabular-nums}
+.rows .free{color:var(--sub)}
+.rows small{display:block;color:var(--sub);font-size:14px}
+.note{background:var(--soft);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+label{display:block;margin:0 0 16px;font-size:14px}
+label output{float:right;font-variant-numeric:tabular-nums}
+input[type=range],select{width:100%;margin-top:6px;accent-color:var(--accent)}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+aside p{font-size:14px;color:var(--sub);margin:12px 0 0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<div class="app">
+  <section aria-live="polite">
+    <div class="clock" id="clock"></div>
+    <h1 id="title"></h1>
+    <p class="until" id="until"></p>
+    <div id="notes"></div>
+    <ul id="why"></ul>
+    <div class="acts" id="acts"></div>
+  </section>
+  <section><h2>このあと</h2><ul class="rows" id="next"></ul></section>
+  <section><h2>届く通知</h2><ul class="rows" id="push"></ul></section>
+</div>
+<aside>
+  <h2>条件を変える</h2>
+  <label>現在時刻 <output id="o-now"></output><input type="range" id="now" min="420" max="1425" step="5" value="760"></label>
+  <label>昨夜の睡眠 <output id="o-sleep"></output><input type="range" id="sleep" min="180" max="540" step="30" value="300"></label>
+  <label>雨の降り始め <output id="o-rain"></output><input type="range" id="rain" min="7" max="24" step="1" value="16"></label>
+  <label>気温 <output id="o-temp"></output><input type="range" id="temp" min="-5" max="38" step="1" value="18"></label>
+  <label>優先すること<select id="mode"><option value="balance">バランス</option><option value="health">健康</option><option value="performance">仕事の成果</option></select></label>
+  <label><input type="checkbox" id="nosleep"> 睡眠データなし</label>
+  <button id="reset">最初に戻す</button>
+  <p>架空の1日です。条件を動かすと、その時刻まで計画どおりに過ごした前提で組み直します。</p>
+</aside>
+</main>
+<script>
+/*ENGINE*/
+const $ = (id) => document.getElementById(id);
+const FIXED = new Set(['event', 'travel', 'winddown', 'sleep', 'free']);
+let ctx, learned = {};
+
+function base() {
+  const c = sampleDay();
+  const sleep = +$('sleep').value, rain = +$('rain').value, temp = +$('temp').value;
+  c.sleep = $('nosleep').checked ? null : { minutes: sleep, wake: 420 };
+  c.weather = Array.from({ length: 24 }, (_, h) => ({ temp, rainProb: h >= rain ? 80 : 10 }));
+  c.profile.mode = $('mode').value;
+  c.feedback = learned;
+  return c;
+}
+/** 計画どおりに時刻 to まで進める。 */
+function forward(c, to) {
+  while (c.now < to) {
+    const plan = makePlan(c);
+    const end = Math.min(plan.now.end, to);
+    const passed = schedulePushes(c, plan).filter((p) => p.at >= c.now && p.at < end);
+    const finished = plan.now.end <= to;
+    c = { ...(finished ? advance(c, plan.now) : c), now: end, pushesSent: [...c.pushesSent, ...passed] };
+  }
+  return c;
+}
+function rebuild() { ctx = forward(base(), +$('now').value); render(); }
+
+function row(when, title, sub, cls) {
+  const li = document.createElement('li'), t = document.createElement('time'), d = document.createElement('div');
+  t.textContent = when; d.textContent = title; if (cls) d.className = cls;
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); }
+  li.append(t, d); return li;
+}
+function act(label, fn, main) {
+  const b = document.createElement('button'); b.textContent = label; b.onclick = fn; if (main) b.className = 'main'; return b;
+}
+function answer(block, r) {
+  if (r === 'done') {
+    const passed = schedulePushes(ctx, makePlan(ctx)).filter((p) => p.at >= ctx.now && p.at < block.end);
+    ctx = FIXED.has(block.kind) ? advance(ctx, block) : respond(ctx, block, r);
+    ctx = { ...ctx, now: block.end, pushesSent: [...ctx.pushesSent, ...passed] };
+  } else ctx = respond(ctx, block, r);
+  learned = ctx.feedback;
+  $('now').value = ctx.now;
+  render();
+}
+function render() {
+  const plan = makePlan(ctx), n = plan.now;
+  $('clock').textContent = `いま ${hhmm(ctx.now)}`;
+  $('title').textContent = n.title;
+  $('until').textContent = `${hhmm(n.end)}まで（${duration(n.end - n.start)}）`;
+  $('why').replaceChildren(...n.reasons.map((r) => {
+    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = r.source; s.textContent = r.text; li.append(b, s); return li;
+  }));
+  const notes = [...plan.conflicts];
+  if (plan.missing.length) notes.push(`${plan.missing.join('・')}のデータがないため、関係する提案は控えています`);
+  $('notes').replaceChildren(...notes.map((x) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = x; return p; }));
+  const acts = [];
+  if (n.kind === 'sleep') acts.push(act('翌朝から見直す', reset, true));
+  else if (FIXED.has(n.kind)) acts.push(act('終わったら次へ', () => answer(n, 'done'), true));
+  else acts.push(act('やった', () => answer(n, 'done'), true), act('後で', () => answer(n, 'later')), act('今日は不要', () => answer(n, 'never')));
+  $('acts').replaceChildren(...acts);
+  $('next').replaceChildren(...plan.blocks.slice(1).map((b) => row(`${hhmm(b.start)}–${hhmm(b.end)}`, b.title, '', b.kind === 'free' ? 'free' : '')));
+  const pushes = [...ctx.pushesSent.map((p) => [p, '送信済み']), ...schedulePushes(ctx, plan).map((p) => [p, '予約'])];
+  $('push').replaceChildren(...(pushes.length ? pushes.map(([p, s]) => row(`${hhmm(p.at)} ${s}`, p.title, p.body)) : [row('', '残りの通知はありません')]));
+  $('o-now').textContent = hhmm(ctx.now);
+  $('o-sleep').textContent = $('nosleep').checked ? 'なし' : duration(+$('sleep').value);
+  $('o-rain').textContent = +$('rain').value === 24 ? '降らない' : `${$('rain').value}時`;
+  $('o-temp').textContent = `${$('temp').value}℃`;
+}
+function reset() {
+  learned = {};
+  for (const el of document.querySelectorAll('aside input,aside select')) {
+    if (el.type === 'checkbox') el.checked = false;
+    else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+    else el.value = el.defaultValue;
+  }
+  rebuild();
+}
+for (const el of document.querySelectorAll('aside input,aside select')) el.addEventListener('input', rebuild);
+$('reset').onclick = reset;
+rebuild();
+</script>
+</body>
+</html>
