@@ -23,11 +23,18 @@ Node.js 24 以降だけで動きます。次の3通りのどれかで始めて�
 
 4. ポート `4173` が自動転送され、デモのプレビューが開く（開かない場合は Ports パネルから `4173` を開く）
 
+GitHub CLI から SSH で入ることもできます。`codespace` 権限がなければ先に `gh auth refresh -h github.com -s codespace` を実行してください。
+
+```sh
+gh codespace ssh -c <codespace名>
+cd /workspaces/life-agent
+```
+
 ### 2. Dev Container（ローカルの Docker 上で開発）
 
 Docker Desktop と VS Code の **Dev Containers** 拡張を用意し、リポジトリをクローンして VS Code で開き、コマンドパレットから **Dev Containers: Reopen in Container** を実行します。
 
-- Node.js 24 と GitHub CLI が入った Linux コンテナが使われます（`.devcontainer/devcontainer.json`）
+- Node.js 24、GitHub CLI、SSH サーバーが入った Linux コンテナが使われます（`.devcontainer/devcontainer.json`）
 - コンテナ作成時に `npm ci` が自動で実行されます
 - デモのポート `4173` は自動転送されます
 
