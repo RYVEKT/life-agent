@@ -3,6 +3,7 @@ node_modules/
 
 # ビルド生成物・キャッシュ
 demo/index.html
+demo/a.html
 coverage/
 *.tsbuildinfo
 
