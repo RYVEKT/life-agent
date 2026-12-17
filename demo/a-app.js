@@ -326,6 +326,21 @@ function renderSummary() {
   else if (s.nightlyRecordedDays >= PROGRAM_DAYS) verdict = '<p class="verdict ng">合格ライン未達です。提案の中身を修正して再検証します（最大2回）。</p>';
 
   const today = dateKey();
+  const interimStart = addDays(store.programStart, INTERIM_DAYS - 1);
+  let interimHtml = '';
+  if (today >= interimStart) {
+    const im = summarizeInterim(store.programStart, inputs);
+    const imRate = im.rate === null ? '—' : `${(im.rate * 100).toFixed(1)}%（${im.done} / ${im.proposals}件）`;
+    interimHtml = `
+      <h3>中間集計（7日目・変更なし）</h3>
+      <ul class="checks">
+        <li class="${im.rate !== null && im.rate >= PASS_RATE ? 'ok' : ''}"><span>${im.rate !== null && im.rate >= PASS_RATE ? '✓' : '・'} 提案実行率 30%以上</span><b>${esc(imRate)}</b></li>
+        <li><span>・ 「納得した」日数</span><b>${im.satisfiedDays} / ${INTERIM_DAYS}日</b></li>
+        <li><span>・ 夜の記録</span><b>${im.nightlyRecordedDays} / ${INTERIM_DAYS}日</b></li>
+        <li><span>・ 朝の入力</span><b>${im.morningRecordedDays} / ${INTERIM_DAYS}日</b></li>
+      </ul>
+      <p class="hint">中間集計では合否は出しません。ルールと閾値は14日間固定です。</p>`;
+  }
   const rows = s.days.map((day, i) => {
     const isFuture = day.date > today;
     const rate = day.stats.rate === null ? '—' : `${Math.round(day.stats.rate * 100)}%`;
@@ -345,6 +360,7 @@ function renderSummary() {
     <ul class="checks">${checks.map(([ok, label, value]) =>
       `<li class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '・'} ${esc(label)}</span><b>${esc(value)}</b></li>`).join('')}</ul>
     ${verdict}
+    ${interimHtml}
     <div class="tableWrap"><table>
       <thead><tr><th>日</th><th>実行/提示</th><th>実行率</th><th>納得</th><th>夜</th><th>朝</th></tr></thead>
       <tbody>${rows}</tbody>

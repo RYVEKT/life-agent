@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Kind } from '../src/engine/types.ts';
 import {
-  addDays, dateRange, dayStats, resolveProposal, summarizeProgram, trackNow,
+  addDays, dateRange, dayStats, resolveProposal, summarizeInterim, summarizeProgram, trackNow,
 } from '../src/amode/tracker.ts';
 import type { ProgramDayInput, Proposal } from '../src/amode/tracker.ts';
 
@@ -145,6 +145,20 @@ test('合格ライン: 実行率が3割未満、納得が9日、夜の記録が1
   const sExact = summarizeProgram('2027-01-04', exact);
   assert.equal(sExact.rate, 0.3);
   assert.equal(sExact.passed, true);
+});
+
+test('中間集計は1〜7日目だけを数え、8日目以降を含めない', () => {
+  const inputs: ProgramDayInput[] = [
+    ...fullDays().slice(0, 7),
+    { date: '2027-01-11', proposals: [doneProposal('later')], satisfied: false, nightlyRecorded: false, morningRecorded: true },
+  ];
+  const s = summarizeInterim('2027-01-04', inputs);
+  assert.equal(s.days.length, 7);
+  assert.equal(s.proposals, 7);
+  assert.equal(s.done, 7);
+  assert.equal(s.satisfiedDays, 7);
+  assert.equal(s.nightlyRecordedDays, 7);
+  assert.equal(s.days[6].date, '2027-01-10');
 });
 
 test('集計は14日間の窓の外の日を無視し、未入力の日は欠損として数える', () => {

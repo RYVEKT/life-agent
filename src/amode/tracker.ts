@@ -100,7 +100,7 @@ export interface ProgramDay extends ProgramDayInput {
   stats: DayStats;
 }
 
-export interface ProgramSummary {
+export interface PeriodSummary {
   days: ProgramDay[];
   proposals: number;
   done: number;
@@ -108,10 +108,14 @@ export interface ProgramSummary {
   satisfiedDays: number;
   nightlyRecordedDays: number;
   morningRecordedDays: number;
+}
+
+export interface ProgramSummary extends PeriodSummary {
   passed: boolean;
 }
 
 export const PROGRAM_DAYS = 14;
+export const INTERIM_DAYS = 7;
 export const PASS_RATE = 0.3;
 export const PASS_SATISFIED_DAYS = 10;
 
@@ -125,13 +129,9 @@ export function dateRange(start: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => addDays(start, i));
 }
 
-/**
- * 14日間の集計。合格ラインは次の3つすべて:
- * 実行率30%以上、納得が10日以上、夜の記録が14日分そろっていること。
- */
-export function summarizeProgram(start: string, inputs: ProgramDayInput[]): ProgramSummary {
+function periodSummary(start: string, inputs: ProgramDayInput[], count: number): PeriodSummary {
   const byDate = new Map(inputs.map((x) => [x.date, x]));
-  const days: ProgramDay[] = dateRange(start, PROGRAM_DAYS).map((date) => {
+  const days: ProgramDay[] = dateRange(start, count).map((date) => {
     const x = byDate.get(date);
     const base: ProgramDayInput = x ?? {
       date, proposals: [], satisfied: null, nightlyRecorded: false, morningRecorded: false,
@@ -144,8 +144,22 @@ export function summarizeProgram(start: string, inputs: ProgramDayInput[]): Prog
   const satisfiedDays = days.filter((d) => d.satisfied === true).length;
   const nightlyRecordedDays = days.filter((d) => d.nightlyRecorded).length;
   const morningRecordedDays = days.filter((d) => d.morningRecorded).length;
-  const passed = rate !== null && rate >= PASS_RATE
-    && satisfiedDays >= PASS_SATISFIED_DAYS
-    && nightlyRecordedDays >= PROGRAM_DAYS;
-  return { days, proposals, done, rate, satisfiedDays, nightlyRecordedDays, morningRecordedDays, passed };
+  return { days, proposals, done, rate, satisfiedDays, nightlyRecordedDays, morningRecordedDays };
+}
+
+/**
+ * 14日間の集計。合格ラインは次の3つすべて:
+ * 実行率30%以上、納得が10日以上、夜の記録が14日分そろっていること。
+ */
+export function summarizeProgram(start: string, inputs: ProgramDayInput[]): ProgramSummary {
+  const s = periodSummary(start, inputs, PROGRAM_DAYS);
+  const passed = s.rate !== null && s.rate >= PASS_RATE
+    && s.satisfiedDays >= PASS_SATISFIED_DAYS
+    && s.nightlyRecordedDays >= PROGRAM_DAYS;
+  return { ...s, passed };
+}
+
+/** 7日目の中間集計。判定はせず、記録だけを見る。 */
+export function summarizeInterim(start: string, inputs: ProgramDayInput[]): PeriodSummary {
+  return periodSummary(start, inputs, INTERIM_DAYS);
 }
