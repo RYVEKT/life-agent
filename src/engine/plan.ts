@@ -113,9 +113,12 @@ export function advance(ctx: Context, b: Block): Context {
   return next;
 }
 
+/** 「後で」を押した行動を休ませる分数。 */
+export const LATER_MIN = 45;
+
 /** ユーザーの反応を反映する。'done' は行動を終えた時点で呼ぶ。 */
 export function respond(ctx: Context, b: Block, r: Response): Context {
-  if (r === 'later') return { ...ctx, snoozedUntil: { ...ctx.snoozedUntil, [b.kind]: ctx.now + 45 } };
+  if (r === 'later') return { ...ctx, snoozedUntil: { ...ctx.snoozedUntil, [b.kind]: ctx.now + LATER_MIN } };
   const f = ctx.feedback[b.kind] ?? { done: 0, never: 0 };
   const feedback = { ...ctx.feedback, [b.kind]: { ...f, [r]: f[r] + 1 } };
   if (r === 'never') return { ...ctx, feedback, suppressedToday: [...ctx.suppressedToday, b.kind] };

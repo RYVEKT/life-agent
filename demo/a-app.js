@@ -9,11 +9,15 @@ const WEATHER_RETRY_MS = 10 * 60 * 1000;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function dateKey(d = new Date()) {
+function calendarKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+// 朝4時で日を区切る。0時〜4時は前日の続きとして扱い、時刻は前日0時からの分（1440以上）になる。
+function dateKey(d = new Date()) {
+  return programDay(calendarKey(d), d.getHours() * 60 + d.getMinutes()).date;
+}
 function nowMinute(d = new Date()) {
-  return d.getHours() * 60 + d.getMinutes();
+  return programDay(calendarKey(d), d.getHours() * 60 + d.getMinutes()).now;
 }
 function parseTime(v) {
   if (!/^\d{2}:\d{2}$/.test(v || '')) return null;
@@ -187,7 +191,7 @@ function answer(block, response) {
   const ctx = contextFor(day, now);
   const next = respond(ctx, block, response);
   writeBack(day, next);
-  day.proposals = resolveProposal(day.proposals, block, response);
+  day.proposals = resolveProposal(day.proposals, block, response, now);
   save();
   render();
 }
@@ -229,9 +233,10 @@ function render() {
     fillNightlyForm();
   }
 
-  const d = new Date();
-  const wd = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
-  $('todayLabel').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${wd}）`;
+  // 0時〜4時も前日の日付を出す（記録は前日分になる）
+  const [ky, km, kd] = key.split('-').map(Number);
+  const wd = ['日', '月', '火', '水', '木', '金', '土'][new Date(Date.UTC(ky, km - 1, kd)).getUTCDay()];
+  $('todayLabel').textContent = `${ky}年${km}月${kd}日（${wd}）`;
   $('clock').textContent = `いま ${hhmm(now)}`;
 
   let badge = '開始前';
@@ -666,6 +671,8 @@ $('clearAll').onclick = () => {
 
 async function fetchWeather(force = false) {
   const key = dateKey();
+  // 0時〜4時は前日の続き。Open-Meteoの「今日」は暦の翌日になるため、前日の天気を上書きしない。
+  if (key !== calendarKey()) return;
   const day = getDay(key);
   const nowMs = Date.now();
   if (!force && day.weather.length > 0 && nowMs - day.weatherFetchedAt < STALE_WEATHER_MS) return;
